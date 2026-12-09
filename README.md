@@ -30,3 +30,15 @@ Short links then look like:
 ```
 https://script.google.com/macros/s/<id>/exec?r=abc123
 ```
+
+### API
+
+```text
+.../exec?api=create&u=example.com&alias=my-link&title=Label
+.../exec?api=list
+.../exec?api=delete&id=my-link
+.../exec?api=ping
+```
+
+Add `&callback=fn` for JSONP. Use `u` / `target` / `link` for the destination —
+Google drops a query parameter named `url` during the `/exec` redirect.
