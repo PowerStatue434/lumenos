@@ -181,15 +181,18 @@ function _cleanUrl(value) {
   if (!value) return '';
   var v = String(value).trim();
   if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
-  try {
-    var u = new URL(v);
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
-    if (!u.hostname) return '';
-    if (u.hostname.indexOf('.') === -1 && u.hostname !== 'localhost') return '';
-    return u.toString();
-  } catch (err) {
-    return '';
-  }
+  if (/\s/.test(v)) return '';
+  var m = v.match(/^(https?):\/\/([^\/?#]+)([^\s]*)$/i);
+  if (!m) return '';
+  var scheme = m[1].toLowerCase();
+  var host = m[2];
+  if (!/^[a-z0-9.-]+(:\d{1,5})?$/i.test(host)) return '';
+  var hostname = host.split(':')[0].toLowerCase();
+  if (hostname === 'localhost') return scheme + '://' + host + (m[3] || '');
+  if (hostname.indexOf('.') === -1) return '';
+  if (/^[.-]|[.-]$/.test(hostname)) return '';
+  if (hostname.indexOf('..') !== -1) return '';
+  return scheme + '://' + host + (m[3] || '');
 }
 
 function _slug(value) {
