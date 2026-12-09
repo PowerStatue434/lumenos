@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen — Link Generator</title>
+<style>
+  :root {
+    --bg: #0d0b1e;
+    --panel: #16132e;
+    --panel-2: #1d1938;
+    --line: #2b2550;
+    --text: #e9e6ff;
+    --muted: #9b95c9;
+    --accent: #ff7a59;
+    --accent-2: #ffb199;
+    --ok: #58d68d;
+    --err: #ff6b81;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    padding: 28px 18px 56px;
+    background:
+      radial-gradient(1100px 500px at 15% -10%, rgba(255, 122, 89, .16), transparent 60%),
+      radial-gradient(900px 500px at 110% 0%, rgba(96, 78, 255, .18), transparent 55%),
+      var(--bg);
+  }
+  .wrap { width: 100%; max-width: 760px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+  .mark {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 10px rgba(255, 122, 89, .10), inset 0 0 0 9px var(--bg);
+    flex: none;
+  }
+  h1 { font-size: 21px; margin: 0; letter-spacing: .2px; font-weight: 650; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  header a { margin-left: auto; color: var(--accent-2); font-size: 13px; text-decoration: none; white-space: nowrap; }
+  header a:hover { text-decoration: underline; }
+
+  .card {
+    background: linear-gradient(180deg, var(--panel), rgba(22, 19, 46, .82));
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 22px 50px -30px rgba(0, 0, 0, .9);
+  }
+  label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 7px; }
+  .field { margin-bottom: 14px; }
+  .row { display: flex; gap: 10px; }
+  .row > .field { flex: 1; margin-bottom: 14px; }
+  input[type=url], input[type=text] {
+    width: 100%; padding: 12px 13px;
+    border-radius: 11px; border: 1px solid var(--line);
+    background: #0f0d22; color: var(--text);
+    font: inherit; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input::placeholder { color: #6f699b; }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 122, 89, .16); }
+  button {
+    font: inherit; cursor: pointer; border: 0; border-radius: 11px;
+    padding: 12px 18px; background: var(--accent); color: #21101a;
+    font-weight: 650; transition: transform .06s, filter .15s;
+  }
+  button:hover { filter: brightness(1.06); }
+  button:active { transform: translateY(1px); }
+  button[disabled] { opacity: .55; cursor: progress; }
+  button.ghost {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--line); font-weight: 500; padding: 8px 12px; font-size: 13px;
+  }
+  button.ghost:hover { border-color: var(--accent); color: var(--accent-2); }
+  .actions { display: flex; align-items: center; gap: 12px; }
+  .hint { color: var(--muted); font-size: 12.5px; }
+
+  .msg { margin-top: 14px; font-size: 13.5px; display: none; }
+  .msg.show { display: block; }
+  .msg.err { color: var(--err); }
+
+  .result { margin-top: 16px; display: none; }
+  .result.show { display: block; }
+  .result .linkbox {
+    display: flex; gap: 10px; align-items: center;
+    background: #0f0d22; border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 12px;
+  }
+  .result code, .item code {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 12.5px; color: var(--accent-2);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+  }
+
+  h2 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 30px 4px 10px; font-weight: 600; }
+  .list { display: flex; flex-direction: column; gap: 9px; }
+  .item {
+    border: 1px solid var(--line); background: rgba(22, 19, 46, .7);
+    border-radius: 12px; padding: 11px 13px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .item .meta { min-width: 0; flex: 1; }
+  .item .meta strong { display: block; font-size: 13.5px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .meta span { display: block; color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .btns { display: flex; gap: 6px; flex: none; }
+  .iconbtn {
+    background: #0f0d22; border: 1px solid var(--line); color: var(--muted);
+    padding: 7px 9px; font-size: 12px; border-radius: 9px;
+  }
+  .iconbtn:hover { color: var(--accent-2); border-color: var(--accent); }
+  .empty { color: var(--muted); font-size: 13px; padding: 8px 4px; }
+  .foot { margin-top: 26px; text-align: center; color: #6f699b; font-size: 12px; }
+  .foot a { color: var(--muted); }
+  @media (max-width: 560px) {
+    header a { display: none; }
+    .row { flex-direction: column; gap: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark" aria-hidden="true"></div>
+    <div>
+      <h1>Lumen Link Generator</h1>
+      <p>Paste a URL, get a separate short link.</p>
+    </div>
+    <a href="https://powerstatue434.github.io/lumenos/" target="_blank" rel="noopener">lumenos ↗</a>
+  </header>
+
+  <main class="card">
+    <div class="field">
+      <label for="url">Website URL</label>
+      <input id="url" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+             placeholder="https://example.com/page">
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="alias">Custom alias <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
+        <input id="alias" type="text" autocomplete="off" spellcheck="false" placeholder="my-link">
+      </div>
+      <div class="field">
+        <label for="title">Label <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
+        <input id="title" type="text" autocomplete="off" placeholder="My website">
+      </div>
+    </div>
+    <div class="actions">
+      <button id="create" type="button">Generate link</button>
+      <span class="hint" id="hint">Tip: Ctrl/Cmd + Enter</span>
+    </div>
+    <div class="msg err" id="msg" role="alert"></div>
+
+    <div class="result" id="result">
+      <div class="linkbox">
+        <code id="short"></code>
+        <button class="ghost" id="copy" type="button">Copy</button>
+        <button class="ghost" id="open" type="button">Open</button>
+      </div>
+    </div>
+  </main>
+
+  <h2>Saved links</h2>
+  <div class="list" id="list"><div class="empty">Loading…</div></div>
+
+  <p class="foot">
+    Links redirect through this Apps Script app · <a href="https://powerstatue434.github.io/lumenos/">back to Lumen</a>
+  </p>
+</div>
+
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { busy: false, lastShort: '' };
+
+  function setMsg(text) {
+    $('msg').textContent = text || '';
+    $('msg').classList.toggle('show', !!text);
+  }
+
+  function setBusy(busy) {
+    state.busy = busy;
+    $('create').disabled = busy;
+    $('create').textContent = busy ? 'Generating…' : 'Generate link';
+  }
+
+  function copyText(text) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).catch(fallback);
+    }
+    fallback();
+    return Promise.resolve();
+  }
+
+  function flash(button, label) {
+    var original = button.textContent;
+    button.textContent = label || 'Copied';
+    setTimeout(function () { button.textContent = original; }, 1200);
+  }
+
+  function showResult(shortUrl) {
+    state.lastShort = shortUrl;
+    $('short').textContent = shortUrl;
+    $('result').classList.add('show');
+    $('open').onclick = function () { window.open(shortUrl, '_blank', 'noopener'); };
+  }
+
+  function generate() {
+    if (state.busy) return;
+    var url = $('url').value.trim();
+    if (!url) { setMsg('Enter a URL first.'); $('url').focus(); return; }
+    setMsg('');
+    setBusy(true);
+    google.script.run
+      .withSuccessHandler(function (res) {
+        setBusy(false);
+        if (!res || !res.ok) { setMsg((res && res.error) || 'Could not create the link.'); return; }
+        showResult(res.shortUrl);
+        $('alias').value = '';
+        $('title').value = '';
+        loadList();
+      })
+      .withFailureHandler(function (err) {
+        setBusy(false);
+        setMsg('Error: ' + (err && err.message ? err.message : err));
+      })
+      .createLink(url, $('alias').value.trim(), $('title').value.trim());
+  }
+
+  function loadList() {
+    google.script.run
+      .withSuccessHandler(render)
+      .withFailureHandler(function (err) {
+        $('list').innerHTML = '<div class="empty">Could not load links: ' + escapeHtml(String(err)) + '</div>';
+      })
+      .listLinks();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function render(links) {
+    var el = $('list');
+    if (!links || !links.length) {
+      el.innerHTML = '<div class="empty">No links yet — generate one above.</div>';
+      return;
+    }
+    el.innerHTML = '';
+    links.forEach(function (l) {
+      var item = document.createElement('div');
+      item.className = 'item';
+      var safeUrl = escapeHtml(l.url);
+      var host;
+      try { host = new URL(l.url).hostname; } catch (e) { host = l.url; }
+      item.innerHTML =
+        '<div class="meta"><strong>' + escapeHtml(l.title || host) + '</strong>' +
+        '<span>' + escapeHtml(l.url) + '</span></div>' +
+        '<div class="btns">' +
+          '<button class="iconbtn" data-act="copy" title="Copy short link">Copy</button>' +
+          '<button class="iconbtn" data-act="open" title="Open short link">Open</button>' +
+          '<button class="iconbtn" data-act="del" title="Delete">✕</button>' +
+        '</div>';
+      item.querySelector('[data-act="copy"]').onclick = function (e) {
+        copyText(l.shortUrl).then(function () { flash(e.target); });
+      };
+      item.querySelector('[data-act="open"]').onclick = function () {
+        window.open(l.shortUrl, '_blank', 'noopener');
+      };
+      item.querySelector('[data-act="del"]').onclick = function (e) {
+        var btn = e.target;
+        btn.disabled = true;
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.ok) loadList();
+            else { btn.disabled = false; setMsg((res && res.error) || 'Delete failed.'); }
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            setMsg('Delete failed: ' + (err && err.message ? err.message : err));
+          })
+          .deleteLink(l.id);
+      };
+      el.appendChild(item);
+    });
+  }
+
+  $('create').onclick = generate;
+  $('copy').onclick = function (e) {
+    if (!state.lastShort) return;
+    copyText(state.lastShort).then(function () { flash(e.target); });
+  };
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') generate();
+  });
+
+  loadList();
+</script>
+</body>
+</html>
