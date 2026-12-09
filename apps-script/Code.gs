@@ -11,8 +11,9 @@
  *   https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec?u=https%3A%2F%2Fexample.com
  *
  * JSON API (JSONP friendly):
- *   .../exec?api=create&url=example.com&alias=my-link&callback=cb
+ *   .../exec?api=create&u=example.com&alias=my-link&callback=cb
  *   .../exec?api=list&callback=cb
+ *   .../exec?api=ping
  *
  * Deploy: Deploy > New deployment > Web app
  *   Execute as: Me
@@ -27,19 +28,14 @@ var MAX_LINKS = 500;
 function doGet(e) {
   var p = (e && e.parameter) || {};
 
-  // ?r=<id>  -> redirect to a saved link
-  if (p.r) return _redirect(_store()[p.r]);
-
-  // ?u=<url> -> redirect without saving (works forever, even if storage is wiped)
-  if (p.u) {
-    var direct = _cleanUrl(p.u);
-    if (direct) return _redirect({ url: direct, title: p.t || direct });
-    return _error('That does not look like a valid http(s) URL.');
+  // tiny JSON API first, because `u` is shared with the redirect below
+  // NOTE: Google strips a query parameter literally named "url" from the /exec
+  // redirect, so the target is accepted as `u`, `target` or `link` instead.
+  if (p.api === 'ping') {
+    return _json({ ok: true, version: 2, at: new Date().toISOString() }, p.callback);
   }
-
-  // tiny JSON API
   if (p.api === 'create') {
-    return _json(_create(p.url, p.alias, p.title), p.callback);
+    return _json(_create(p.u || p.target || p.link || p.url, p.alias, p.title), p.callback);
   }
   if (p.api === 'list') {
     try {
@@ -50,6 +46,16 @@ function doGet(e) {
   }
   if (p.api === 'delete') {
     return _json(_delete(p.id), p.callback);
+  }
+
+  // ?r=<id>  -> redirect to a saved link
+  if (p.r) return _redirect(_store()[p.r]);
+
+  // ?u=<url> -> redirect without saving (works forever, even if storage is wiped)
+  if (p.u) {
+    var direct = _cleanUrl(p.u);
+    if (direct) return _redirect({ url: direct, title: p.t || direct });
+    return _error('That does not look like a valid http(s) URL.');
   }
 
   return HtmlService.createHtmlOutputFromFile('Index')
