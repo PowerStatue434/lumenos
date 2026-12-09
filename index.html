@@ -9,9 +9,23 @@
 <style>
   html, body { margin: 0; padding: 0; height: 100%; background: #0d0b1e; }
   iframe { display: block; width: 100vw; height: 100vh; border: 0; }
+  .links-pill {
+    position: fixed; top: 14px; right: 14px; z-index: 10;
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 13px 8px 11px; border-radius: 999px;
+    background: rgba(13, 11, 30, .72);
+    border: 1px solid rgba(255, 122, 89, .45);
+    color: #ffd9cc; text-decoration: none;
+    font: 500 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif;
+    backdrop-filter: blur(8px);
+    transition: border-color .15s, color .15s, background .15s;
+  }
+  .links-pill:hover { border-color: #ff7a59; color: #fff; background: rgba(13, 11, 30, .9); }
+  .links-pill svg { width: 13px; height: 13px; }
 </style>
 </head>
 <body>
   <iframe src="LumenOS.svg" title="Lumen" allow="fullscreen"></iframe>
+  <a class="links-pill" href="links/">Link generator</a>
 </body>
 </html>
